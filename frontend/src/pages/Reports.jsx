@@ -12,6 +12,7 @@ import { toast } from 'react-toastify';
 import { reportApi } from '../api/reportApi';
 import StatsCard from '../components/dashboard/StatsCard';
 import Loader from '../components/common/Loader';
+import FeeReminders from '../components/reports/FeeReminders';
 import { formatCurrency, formatDate, getStatusColor } from '../utils/formatters';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -21,6 +22,7 @@ const CLASS_OPTIONS = ['Jr. KG', 'Sr. KG', '1', '2', '3', '4', '5', '6', '7', '8
 const tabs = [
   { id: 'fee-collection', label: 'Fee Collection' },
   { id: 'outstanding-dues', label: 'Outstanding Dues' },
+  { id: 'fee-reminders', label: 'Fee Reminders' },
   { id: 'payment-history', label: 'Payment History' },
   { id: 'class-wise-summary', label: 'Class-wise Summary' },
 ];
@@ -69,7 +71,8 @@ const Reports = () => {
     setActiveTab(tabId);
     setData(null);
     setPagination({ page: 1, pages: 1, total: 0 });
-    setTimeout(() => fetchReportData(tabId, 1), 0);
+    // Fee Reminders loads its own data
+    if (tabId !== 'fee-reminders') setTimeout(() => fetchReportData(tabId, 1), 0);
   };
 
   const handleApplyFilters = () => fetchReportData(activeTab, 1);
@@ -130,7 +133,10 @@ const Reports = () => {
         ))}
       </div>
 
+      {activeTab === 'fee-reminders' && <FeeReminders />}
+
       {/* Filters */}
+      {activeTab !== 'fee-reminders' && (
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
         <div className="flex flex-wrap items-end gap-3">
           <div>
@@ -171,6 +177,7 @@ const Reports = () => {
           <button onClick={handleResetFilters} className="btn-secondary">Reset</button>
         </div>
       </div>
+      )}
 
       {/* Content */}
       {loading ? <Loader /> : data && (
