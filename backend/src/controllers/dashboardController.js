@@ -1,4 +1,5 @@
 import asyncHandler from 'express-async-handler';
+import { startOfNextMonthIST } from '../utils/feeDates.js';
 import Student from '../models/Student.js';
 import Attendance from '../models/Attendance.js';
 import Invoice from '../models/Invoice.js';
@@ -146,13 +147,24 @@ export const getParentDashboard = asyncHandler(async (req, res) => {
   for (const a of allAttendance) attendanceByChild[a.student]?.push(a);
   for (const inv of allInvoices) invoicesByChild[inv.student]?.push(inv);
 
+  const paidRows = await Payment.aggregate([
+    { $match: { invoice: { $in: allInvoices.map((inv) => inv._id) }, status: 'completed' } },
+    { $group: { _id: '$invoice', totalPaid: { $sum: '$amount' } } },
+  ]);
+  const paidByInvoice = new Map(paidRows.map((row) => [String(row._id), row.totalPaid]));
+  const nextMonth = startOfNextMonthIST();
+
   const childrenData = children.map((child) => {
     const attendance = attendanceByChild[child._id] || [];
-    const pendingInvoices = invoicesByChild[child._id] || [];
+    // Balances after part payments, still sorted by due date
+    const unpaid = (invoicesByChild[child._id] || [])
+      .map((inv) => ({ dueDate: inv.dueDate, amountDue: inv.total - (paidByInvoice.get(String(inv._id)) || 0) }))
+      .filter((inv) => inv.amountDue > 0);
+    const dueNow = unpaid.filter((inv) => inv.dueDate < nextMonth);
 
     const totalDays = attendance.length;
     const presentDays = attendance.filter(a => a.status === 'present' || a.status === 'late').length;
-    const totalDue = pendingInvoices.reduce((sum, inv) => sum + inv.total, 0);
+    const totalDue = dueNow.reduce((sum, inv) => sum + inv.amountDue, 0);
 
     return {
       student: child,
@@ -163,9 +175,11 @@ export const getParentDashboard = asyncHandler(async (req, res) => {
         recentRecords: attendance.slice(0, 7),
       },
       fees: {
-        pendingInvoices: pendingInvoices.length,
+        pendingInvoices: dueNow.length,
         totalDue,
-        upcomingDue: pendingInvoices[0] || null,
+        oldestDueDate: dueNow[0]?.dueDate || null,
+        // Only when nothing is due yet: the next later invoice
+        upcomingDue: dueNow.length ? null : unpaid[0] || null,
       },
     };
   });

@@ -9,14 +9,18 @@ export const toWhatsAppNumber = (phone) => {
   return /^[6-9]/.test(mobile) ? `91${mobile}` : null;
 };
 
-export const buildReminderMessage = ({ parentName, children, totalDue, oldestDueDate }, now = new Date()) => {
+// "due since 10 Nov 2026" once the date has passed, otherwise "due by ..."
+export const dueWording = (dueDate, now = new Date()) => {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const when = new Date(oldestDueDate) < startOfToday ? 'due since' : 'due by';
+  return `${new Date(dueDate) < startOfToday ? 'due since' : 'due by'} ${formatDate(dueDate)}`;
+};
+
+export const buildReminderMessage = ({ parentName, children, totalDue, oldestDueDate }, now = new Date()) => {
   const names = children.length > 1
     ? `${children.slice(0, -1).join(', ')} and ${children[children.length - 1]}`
     : children[0];
 
-  return `Dear ${parentName}, a gentle reminder: school fees of ${formatCurrency(totalDue)} for ${names} are pending (${when} ${formatDate(oldestDueDate)}). Kindly pay at the earliest. If already paid, please ignore. - Abubakar Trust`;
+  return `Dear ${parentName}, a gentle reminder: school fees of ${formatCurrency(totalDue)} for ${names} are pending (${dueWording(oldestDueDate, now)}). Kindly pay at the earliest. If already paid, please ignore. - Abubakar Trust`;
 };
 
 export const remindedThisMonth = (date, now = new Date()) => {
