@@ -20,7 +20,7 @@ export const buildReminderMessage = ({ parentName, children, totalDue, oldestDue
     ? `${children.slice(0, -1).join(', ')} and ${children[children.length - 1]}`
     : children[0];
 
-  return `Dear ${parentName}, a gentle reminder: school fees of ${formatCurrency(totalDue)} for ${names} are pending (${dueWording(oldestDueDate, now)}). Kindly pay at the earliest. If already paid, please ignore. - Abubakar Trust`;
+  return `Dear ${parentName}, a gentle reminder: school fees of ${formatCurrency(totalDue)} for ${names} are pending (${dueWording(oldestDueDate, now)}). Kindly pay at the earliest. If already paid, please ignore. - Abubakar English School`;
 };
 
 export const remindedThisMonth = (date, now = new Date()) => {
