@@ -1,6 +1,8 @@
 import asyncHandler from 'express-async-handler';
 import Payment from '../models/Payment.js';
 import Invoice from '../models/Invoice.js';
+import User from '../models/User.js';
+import { logAudit } from '../utils/audit.js';
 
 // @desc    Get fee collection report (monthly totals + class breakdown)
 // @route   GET /api/reports/fee-collection
@@ -152,6 +154,91 @@ export const getOutstandingDuesReport = asyncHandler(async (req, res) => {
     },
     pagination: { total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) },
   });
+});
+
+// Midnight (India time) on the 1st of next month
+const startOfNextMonthIST = () => {
+  const offset = 5.5 * 60 * 60 * 1000;
+  const ist = new Date(Date.now() + offset);
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1) - offset);
+};
+
+// @desc    Parents with fees due up to the end of this month, one row per parent
+// @route   GET /api/reports/fee-reminders
+// @access  Private/Admin
+export const getFeeReminders = asyncHandler(async (req, res) => {
+  const parents = await Invoice.aggregate([
+    {
+      $match: {
+        status: { $in: ['pending', 'partially_paid', 'overdue'] },
+        dueDate: { $lt: startOfNextMonthIST() },
+      },
+    },
+    { $lookup: { from: 'students', localField: 'student', foreignField: '_id', as: 'studentInfo' } },
+    { $unwind: '$studentInfo' },
+    { $match: { 'studentInfo.isDeleted': { $ne: true } } },
+    { $lookup: { from: 'users', localField: 'parent', foreignField: '_id', as: 'parentInfo' } },
+    { $unwind: '$parentInfo' },
+    { $match: { 'parentInfo.isDeleted': { $ne: true } } },
+    {
+      $lookup: {
+        from: 'payments',
+        let: { invoiceId: '$_id' },
+        pipeline: [
+          { $match: { $expr: { $eq: ['$invoice', '$$invoiceId'] }, status: 'completed', isDeleted: { $ne: true } } },
+          { $group: { _id: null, totalPaid: { $sum: '$amount' } } },
+        ],
+        as: 'paymentInfo',
+      },
+    },
+    {
+      $addFields: {
+        amountDue: { $subtract: ['$total', { $ifNull: [{ $arrayElemAt: ['$paymentInfo.totalPaid', 0] }, 0] }] },
+      },
+    },
+    { $match: { amountDue: { $gt: 0 } } },
+    {
+      $group: {
+        _id: '$parent',
+        parentName: { $first: { $concat: ['$parentInfo.firstName', ' ', '$parentInfo.lastName'] } },
+        phone: { $first: '$parentInfo.phone' },
+        lastRemindedAt: { $first: '$parentInfo.lastFeeReminderAt' },
+        children: { $addToSet: { $concat: ['$studentInfo.firstName', ' ', '$studentInfo.lastName'] } },
+        totalDue: { $sum: '$amountDue' },
+        oldestDueDate: { $min: '$dueDate' },
+      },
+    },
+    { $sort: { oldestDueDate: 1, parentName: 1 } },
+  ]);
+
+  res.status(200).json({ success: true, data: { parents } });
+});
+
+// @desc    Record that a fee reminder was opened in WhatsApp for a parent
+// @route   POST /api/reports/fee-reminders/:parentId/sent
+// @access  Private/Admin
+export const markFeeReminderSent = asyncHandler(async (req, res) => {
+  const lastFeeReminderAt = new Date();
+  const parent = await User.findOneAndUpdate(
+    { _id: req.params.parentId, role: 'parent' },
+    { lastFeeReminderAt },
+    { new: true }
+  );
+
+  if (!parent) {
+    res.status(404);
+    throw new Error('Parent not found');
+  }
+
+  await logAudit(req, {
+    action: 'update',
+    entity: 'User',
+    entityId: parent._id,
+    after: { lastFeeReminderAt },
+    meta: { reason: 'fee_reminder' },
+  });
+
+  res.status(200).json({ success: true, data: { lastRemindedAt: lastFeeReminderAt } });
 });
 
 // @desc    Get payment history report

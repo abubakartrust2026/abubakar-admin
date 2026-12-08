@@ -58,6 +58,8 @@ const userSchema = new mongoose.Schema(
         section: { type: String, trim: true, default: '' },
       },
     ],
+    // Parents only: when the admin last opened a WhatsApp fee reminder for them
+    lastFeeReminderAt: Date,
     isActive: {
       type: Boolean,
       default: true,
