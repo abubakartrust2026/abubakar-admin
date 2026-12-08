@@ -3,6 +3,7 @@ import Payment from '../models/Payment.js';
 import Invoice from '../models/Invoice.js';
 import User from '../models/User.js';
 import { logAudit } from '../utils/audit.js';
+import { startOfNextMonthIST } from '../utils/feeDates.js';
 
 // @desc    Get fee collection report (monthly totals + class breakdown)
 // @route   GET /api/reports/fee-collection
@@ -155,13 +156,6 @@ export const getOutstandingDuesReport = asyncHandler(async (req, res) => {
     pagination: { total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) },
   });
 });
-
-// Midnight (India time) on the 1st of next month
-const startOfNextMonthIST = () => {
-  const offset = 5.5 * 60 * 60 * 1000;
-  const ist = new Date(Date.now() + offset);
-  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1) - offset);
-};
 
 // @desc    Parents with fees due up to the end of this month, one row per parent
 // @route   GET /api/reports/fee-reminders

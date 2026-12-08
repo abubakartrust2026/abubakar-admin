@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { HiOutlineAcademicCap, HiOutlineClipboardCheck, HiOutlineCurrencyRupee } from 'react-icons/hi';
 import { dashboardApi } from '../../api/dashboardApi';
 import StatsCard from './StatsCard';
 import Loader from '../common/Loader';
 import { formatCurrency, formatDate, getStatusColor } from '../../utils/formatters';
+import { dueWording } from '../../utils/feeReminder';
 
 const ParentDashboard = () => {
   const [data, setData] = useState(null);
@@ -28,12 +30,30 @@ const ParentDashboard = () => {
   if (error) return <p className="text-center text-red-500 py-12">{error}</p>;
   if (!data) return <p className="text-center text-gray-500">Failed to load dashboard data.</p>;
 
+  const totalDue = data.children.reduce((sum, c) => sum + c.fees.totalDue, 0);
+  const oldestDueDate = data.children
+    .map((c) => c.fees.oldestDueDate)
+    .filter(Boolean)
+    .sort()[0];
+
   return (
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Parent Dashboard</h1>
         <p className="text-gray-500">Monitor your children's progress and fees.</p>
       </div>
+
+      {totalDue > 0 && (
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
+          <p className="text-sm font-medium text-red-800">
+            Fee reminder: {formatCurrency(totalDue)} is pending ({dueWording(oldestDueDate)}).
+            Kindly pay at the earliest. If already paid, please ignore.
+          </p>
+          <Link to="/invoices" className="inline-block mt-2 text-sm font-semibold text-red-700 underline">
+            View invoices
+          </Link>
+        </div>
+      )}
 
       {data.children.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border p-8 text-center">
@@ -64,7 +84,7 @@ const ParentDashboard = () => {
                 href="/attendance"
               />
               <StatsCard
-                title="Pending Fees"
+                title="Fees Due"
                 value={formatCurrency(fees.totalDue)}
                 icon={HiOutlineCurrencyRupee}
                 color={fees.totalDue > 0 ? 'red' : 'green'}
@@ -94,7 +114,7 @@ const ParentDashboard = () => {
             {fees.upcomingDue && (
               <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
                 <p className="text-sm font-medium text-yellow-800">
-                  Next payment due: {formatCurrency(fees.upcomingDue.total)} by {formatDate(fees.upcomingDue.dueDate)}
+                  Next payment due: {formatCurrency(fees.upcomingDue.amountDue)} by {formatDate(fees.upcomingDue.dueDate)}
                 </p>
               </div>
             )}
