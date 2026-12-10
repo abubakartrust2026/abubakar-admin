@@ -5,13 +5,7 @@ import { marksApi } from '../../api/teacherApi';
 import { studentApi } from '../../api/studentApi';
 import { selectUser } from '../../store/slices/authSlice';
 import { classOptions, inSection } from '../../utils/teacherClasses';
-
-// Indian school year runs April-March, e.g. "2026-2027"
-const currentAcademicYear = () => {
-  const now = new Date();
-  const start = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-  return `${start}-${start + 1}`;
-};
+import { getAcademicYearOptions, getCurrentAcademicYear } from '../../utils/formatters';
 
 const TeacherMarks = () => {
   const user = useSelector(selectUser);
@@ -20,7 +14,7 @@ const TeacherMarks = () => {
   const [exam, setExam] = useState('');
   const [subject, setSubject] = useState('');
   const [maxMarks, setMaxMarks] = useState('100');
-  const [academicYear, setAcademicYear] = useState(currentAcademicYear());
+  const [academicYear, setAcademicYear] = useState(getCurrentAcademicYear());
   const [students, setStudents] = useState([]);
   const [marks, setMarks] = useState({});
   const [loaded, setLoaded] = useState(false);
@@ -36,7 +30,7 @@ const TeacherMarks = () => {
     try {
       const [studentsRes, marksRes] = await Promise.all([
         studentApi.getByClass(current.class),
-        marksApi.get({ class: current.class, section: current.section || undefined, exam: exam.trim(), subject: subject.trim() }),
+        marksApi.get({ class: current.class, section: current.section || undefined, academicYear, exam: exam.trim(), subject: subject.trim() }),
       ]);
       const list = studentsRes.data.data.filter((s) => inSection(s, current.section));
       const existing = {};
@@ -99,7 +93,9 @@ const TeacherMarks = () => {
         <input className="input-field" placeholder="Exam (e.g. Unit Test 1)" value={exam} onChange={(e) => { setExam(e.target.value); invalidate(); }} />
         <input className="input-field" placeholder="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); invalidate(); }} />
         <input type="number" min="1" className="input-field" placeholder="Max marks" value={maxMarks} onChange={(e) => setMaxMarks(e.target.value)} />
-        <input className="input-field" placeholder="Academic year" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} />
+        <select className="input-field" value={academicYear} onChange={(e) => { setAcademicYear(e.target.value); invalidate(); }}>
+          {getAcademicYearOptions().map((y) => <option key={y} value={y}>{y}</option>)}
+        </select>
       </div>
       <button onClick={load} disabled={loading} className="btn-primary mb-6">{loading ? 'Loading...' : 'Load Students'}</button>
 

@@ -15,10 +15,10 @@ const classStudents = (user, cls, section) =>
     .sort({ rollNumber: 1 });
 
 // @desc    Marks for a class (optionally one exam/subject)
-// @route   GET /api/marks?class=&section=&exam=&subject=
+// @route   GET /api/marks?class=&section=&academicYear=&exam=&subject=
 // @access  Private/Admin,Teacher
 export const getMarks = asyncHandler(async (req, res) => {
-  const { class: cls, section, exam, subject } = req.query;
+  const { class: cls, section, academicYear, exam, subject } = req.query;
   if (!cls) {
     res.status(400);
     throw new Error('Please choose a class');
@@ -27,6 +27,7 @@ export const getMarks = asyncHandler(async (req, res) => {
 
   const students = await classStudents(req.user, cls, section);
   const query = { student: { $in: students.map((s) => s._id) } };
+  if (academicYear) query.academicYear = academicYear;
   if (exam) query.exam = exam;
   if (subject) query.subject = subject;
 
@@ -75,9 +76,9 @@ export const bulkSaveMarks = asyncHandler(async (req, res) => {
   await Marks.bulkWrite(
     entered.map((r) => ({
       updateOne: {
-        filter: { student: r.student, exam: String(exam).trim(), subject: String(subject).trim() },
+        filter: { student: r.student, academicYear: String(academicYear).trim(), exam: String(exam).trim(), subject: String(subject).trim() },
         update: {
-          $set: { maxMarks, marksObtained: Number(r.marksObtained), academicYear: String(academicYear).trim(), enteredBy: req.user._id },
+          $set: { maxMarks, marksObtained: Number(r.marksObtained), enteredBy: req.user._id },
         },
         upsert: true,
       },

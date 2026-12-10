@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import logger from './utils/logger.js';
 import rateLimit from 'express-rate-limit';
 import connectDB from './config/db.js';
+import { dropLegacyMarksIndex } from './models/Marks.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 // Route imports
@@ -35,7 +36,7 @@ import noticeRoutes from './routes/noticeRoutes.js';
 dotenv.config();
 
 // Connect to MongoDB
-connectDB();
+connectDB().then(dropLegacyMarksIndex);
 
 // Initialize Express app
 const app = express();
