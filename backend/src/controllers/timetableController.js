@@ -2,20 +2,20 @@ import asyncHandler from 'express-async-handler';
 import { logAudit, snapshot } from '../utils/audit.js';
 import Timetable, { WEEK_DAYS } from '../models/Timetable.js';
 import User from '../models/User.js';
-import { classScopeFilter } from '../middleware/teacherScope.js';
+import { readerClassFilter } from '../middleware/teacherScope.js';
 
 const byDay = (a, b) => WEEK_DAYS.indexOf(a.day) - WEEK_DAYS.indexOf(b.day);
 
-// @desc    Timetable for a class (teachers: only their classes)
+// @desc    Timetable for a class (teachers and parents: only their classes)
 // @route   GET /api/timetable?class=&section=
-// @access  Private/Admin,Teacher
+// @access  Private/Admin,Teacher,Parent
 export const getTimetable = asyncHandler(async (req, res) => {
   const { class: cls, section } = req.query;
   const filters = {};
   if (cls) filters.class = cls;
   if (section) filters.section = { $in: [section, ''] }; // section-specific plus whole-class rows
 
-  const rows = await Timetable.find({ $and: [classScopeFilter(req.user), filters] })
+  const rows = await Timetable.find({ $and: [await readerClassFilter(req.user), filters] })
     .populate('periods.teacher', 'firstName lastName')
     .sort({ class: 1, section: 1 });
 

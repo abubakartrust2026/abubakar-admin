@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import { startOfNextMonthIST } from '../utils/feeDates.js';
+import { unpaidByStudent } from '../utils/feeDues.js';
 import Student from '../models/Student.js';
 import Attendance from '../models/Attendance.js';
 import Invoice from '../models/Invoice.js';
@@ -133,33 +134,19 @@ export const getParentDashboard = asyncHandler(async (req, res) => {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-  const [allAttendance, allInvoices] = await Promise.all([
+  const [allAttendance, unpaidMap] = await Promise.all([
     Attendance.find({ student: { $in: childIds }, date: { $gte: thirtyDaysAgo } }).sort({ date: -1 }),
-    Invoice.find({ student: { $in: childIds }, status: { $in: ['pending', 'partially_paid', 'overdue'] } }).sort({ dueDate: 1 }),
+    unpaidByStudent(childIds),
   ]);
 
   const attendanceByChild = {};
-  const invoicesByChild = {};
-  for (const id of childIds) {
-    attendanceByChild[id] = [];
-    invoicesByChild[id] = [];
-  }
+  for (const id of childIds) attendanceByChild[id] = [];
   for (const a of allAttendance) attendanceByChild[a.student]?.push(a);
-  for (const inv of allInvoices) invoicesByChild[inv.student]?.push(inv);
-
-  const paidRows = await Payment.aggregate([
-    { $match: { invoice: { $in: allInvoices.map((inv) => inv._id) }, status: 'completed' } },
-    { $group: { _id: '$invoice', totalPaid: { $sum: '$amount' } } },
-  ]);
-  const paidByInvoice = new Map(paidRows.map((row) => [String(row._id), row.totalPaid]));
   const nextMonth = startOfNextMonthIST();
 
   const childrenData = children.map((child) => {
     const attendance = attendanceByChild[child._id] || [];
-    // Balances after part payments, still sorted by due date
-    const unpaid = (invoicesByChild[child._id] || [])
-      .map((inv) => ({ dueDate: inv.dueDate, amountDue: inv.total - (paidByInvoice.get(String(inv._id)) || 0) }))
-      .filter((inv) => inv.amountDue > 0);
+    const unpaid = unpaidMap.get(String(child._id)) || [];
     const dueNow = unpaid.filter((inv) => inv.dueDate < nextMonth);
 
     const totalDays = attendance.length;

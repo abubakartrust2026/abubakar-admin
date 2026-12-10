@@ -28,6 +28,8 @@ import auditRoutes from './routes/auditRoutes.js';
 import homeworkRoutes from './routes/homeworkRoutes.js';
 import marksRoutes from './routes/marksRoutes.js';
 import timetableRoutes from './routes/timetableRoutes.js';
+import reportCardRoutes from './routes/reportCardRoutes.js';
+import noticeRoutes from './routes/noticeRoutes.js';
 
 // Load environment variables
 dotenv.config();
@@ -124,6 +126,8 @@ app.use('/api/audit-logs', auditRoutes);
 app.use('/api/homework', homeworkRoutes);
 app.use('/api/marks', marksRoutes);
 app.use('/api/timetable', timetableRoutes);
+app.use('/api/report-cards', reportCardRoutes);
+app.use('/api/notices', noticeRoutes);
 
 // Error handling
 app.use(notFound);

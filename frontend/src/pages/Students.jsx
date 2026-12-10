@@ -37,7 +37,7 @@ const Students = () => {
     firstName: '', lastName: '', dateOfBirth: '', gender: 'male',
     admissionNumber: '', admissionDate: getTodayISO(),
     class: '', section: '', rollNumber: '', parent: '', academicYear: getCurrentAcademicYear(),
-    bloodGroup: '', address: { street: '', city: '', state: '', zipCode: '' },
+    bloodGroup: '', fatherName: '', motherTongue: '', house: '', saralId: '', address: { street: '', city: '', state: '', zipCode: '' },
     emergencyContact: { name: '', relationship: '', phone: '' },
   });
 
@@ -54,7 +54,7 @@ const Students = () => {
       firstName: '', lastName: '', dateOfBirth: '', gender: 'male',
       admissionNumber: '', admissionDate: getTodayISO(),
       class: '', section: '', rollNumber: '', parent: '', academicYear: getCurrentAcademicYear(),
-      bloodGroup: '', address: { street: '', city: '', state: '', zipCode: '' },
+      bloodGroup: '', fatherName: '', motherTongue: '', house: '', saralId: '', address: { street: '', city: '', state: '', zipCode: '' },
       emergencyContact: { name: '', relationship: '', phone: '' },
     });
     setEditingStudent(null);
@@ -75,6 +75,10 @@ const Students = () => {
         section: student.section || '',
         rollNumber: student.rollNumber || '',
         bloodGroup: student.bloodGroup || '',
+        fatherName: student.fatherName || '',
+        motherTongue: student.motherTongue || '',
+        house: student.house || '',
+        saralId: student.saralId || '',
         academicYear: student.academicYear || getCurrentAcademicYear(),
         status: student.status,
         dateOfBirth: student.dateOfBirth?.split('T')[0] || '',
@@ -492,6 +496,20 @@ const Students = () => {
                 ))}
               </select>
             </div>
+            {[['fatherName', "Father's Name"], ['motherTongue', 'Mother Tongue'], ['house', 'House'], ['saralId', 'Saral ID']].map(([key, label]) => (
+              <div key={key}>
+                <label className="label">{label}</label>
+                <input type="text" className="input-field" value={formData[key]}
+                  onChange={(e) => setFormData({ ...formData, [key]: e.target.value })} />
+              </div>
+            ))}
+            {[['street', 'Address', 'sm:col-span-2'], ['city', 'City', ''], ['zipCode', 'PIN Code', '']].map(([key, label, span]) => (
+              <div key={key} className={span}>
+                <label className="label">{label}</label>
+                <input type="text" className="input-field" value={formData.address?.[key] || ''}
+                  onChange={(e) => setFormData({ ...formData, address: { ...formData.address, [key]: e.target.value } })} />
+              </div>
+            ))}
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t">

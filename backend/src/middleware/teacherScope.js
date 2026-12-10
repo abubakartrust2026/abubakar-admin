@@ -59,3 +59,11 @@ export const classScopeFilter = (user) => {
     ),
   };
 };
+
+// Read scope for { class, section } documents. Parents get their children's classes.
+export const readerClassFilter = async (user) => {
+  if (user.role !== 'parent') return classScopeFilter(user);
+  const kids = await Student.find({ parent: user._id, status: 'active' }).select('class section');
+  if (!kids.length) return { _id: { $in: [] } };
+  return { $or: kids.flatMap((k) => [{ class: k.class, section: k.section || '' }, { class: k.class, section: '' }]) };
+};

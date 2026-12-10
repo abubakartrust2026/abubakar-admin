@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { HiOutlineAcademicCap, HiOutlineClipboardCheck, HiOutlineCurrencyRupee } from 'react-icons/hi';
 import { dashboardApi } from '../../api/dashboardApi';
 import StatsCard from './StatsCard';
+import { noticeApi } from '../../api/reportCardApi';
+import NoticeList from '../common/NoticeList';
 import Loader from '../common/Loader';
 import { formatCurrency, formatDate, getStatusColor } from '../../utils/formatters';
 import { dueWording } from '../../utils/feeReminder';
@@ -11,6 +13,7 @@ const ParentDashboard = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [notices, setNotices] = useState([]);
 
   useEffect(() => {
     const load = async () => {
@@ -24,6 +27,8 @@ const ParentDashboard = () => {
       }
     };
     load();
+    // Notices are extra: the dashboard still works if they fail to load
+    noticeApi.getAll({ limit: 3 }).then((res) => setNotices(res.data.data)).catch(() => {});
   }, []);
 
   if (loading) return <Loader size="lg" />;
@@ -52,6 +57,16 @@ const ParentDashboard = () => {
           <Link to="/invoices" className="inline-block mt-2 text-sm font-semibold text-red-700 underline">
             View invoices
           </Link>
+        </div>
+      )}
+
+      {notices.length > 0 && (
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-lg font-semibold text-gray-900">Latest notices</h2>
+            <Link to="/notices" className="text-sm font-medium text-primary-700">View all</Link>
+          </div>
+          <NoticeList notices={notices} />
         </div>
       )}
 

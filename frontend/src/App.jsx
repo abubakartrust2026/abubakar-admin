@@ -25,6 +25,13 @@ import TeacherMarks from './pages/teacher/TeacherMarks';
 import TeacherTimetable from './pages/teacher/TeacherTimetable';
 import TeacherAttendance from './pages/teacher/TeacherAttendance';
 import TeacherStudents from './pages/teacher/TeacherStudents';
+import Notices from './pages/Notices';
+import AdminReportCards from './pages/AdminReportCards';
+import TeacherReportCard from './pages/teacher/TeacherReportCard';
+import ParentReportCard from './pages/parent/ParentReportCard';
+import ParentAttendance from './pages/parent/ParentAttendance';
+import ParentHomework from './pages/parent/ParentHomework';
+import ParentTimetable from './pages/parent/ParentTimetable';
 import { selectUser } from './store/slices/authSlice';
 import { portalFromHost } from './utils/portal';
 
@@ -33,10 +40,12 @@ import MainLayout from './components/layout/MainLayout';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import RoleBasedRoute from './components/auth/RoleBasedRoute';
 
-// Admin and teachers share the /students and /attendance URLs but see different pages
-const ByRole = ({ admin, teacher }) => {
+// Roles share some URLs (/attendance, /timetable, ...) but see different pages
+const ByRole = ({ admin, teacher, parent }) => {
   const user = useSelector(selectUser);
-  return user?.role === 'teacher' ? teacher : <RoleBasedRoute allowedRoles={['admin']}>{admin}</RoleBasedRoute>;
+  if (user?.role === 'teacher' && teacher) return teacher;
+  if (user?.role === 'parent' && parent) return parent;
+  return <RoleBasedRoute allowedRoles={admin ? ['admin'] : []}>{admin}</RoleBasedRoute>;
 };
 
 function App() {
@@ -65,15 +74,18 @@ function App() {
         {/* Admin Only Routes */}
         <Route path="students" element={<ByRole admin={<Students />} teacher={<TeacherStudents />} />} />
         <Route path="students/:id" element={<RoleBasedRoute allowedRoles={['admin']}><StudentDetails /></RoleBasedRoute>} />
-        <Route path="attendance" element={<ByRole admin={<Attendance />} teacher={<TeacherAttendance />} />} />
+        <Route path="attendance" element={<ByRole admin={<Attendance />} teacher={<TeacherAttendance />} parent={<ParentAttendance />} />} />
         <Route path="fees" element={<RoleBasedRoute allowedRoles={['admin']}><Fees /></RoleBasedRoute>} />
         <Route path="invoices" element={<RoleBasedRoute allowedRoles={['admin', 'parent']}><Invoices /></RoleBasedRoute>} />
         <Route path="payments" element={<RoleBasedRoute allowedRoles={['admin', 'parent']}><Payments /></RoleBasedRoute>} />
         <Route path="reports" element={<RoleBasedRoute allowedRoles={['admin']}><Reports /></RoleBasedRoute>} />
         <Route path="inventory" element={<RoleBasedRoute allowedRoles={['admin']}><Inventory /></RoleBasedRoute>} />
         <Route path="accounts" element={<RoleBasedRoute allowedRoles={['admin']}><Accounts /></RoleBasedRoute>} />
-        <Route path="timetable" element={<ByRole admin={<AdminTimetable />} teacher={<TeacherTimetable />} />} />
-        <Route path="homework" element={<RoleBasedRoute allowedRoles={['teacher']}><TeacherHomework /></RoleBasedRoute>} />
+        <Route path="timetable" element={<ByRole admin={<AdminTimetable />} teacher={<TeacherTimetable />} parent={<ParentTimetable />} />} />
+        <Route path="homework" element={<ByRole teacher={<TeacherHomework />} parent={<ParentHomework />} />} />
+        <Route path="report-cards" element={<ByRole admin={<AdminReportCards />} teacher={<TeacherReportCard />} />} />
+        <Route path="report-card" element={<RoleBasedRoute allowedRoles={['parent']}><ParentReportCard /></RoleBasedRoute>} />
+        <Route path="notices" element={<Notices />} />
         <Route path="marks" element={<RoleBasedRoute allowedRoles={['teacher']}><TeacherMarks /></RoleBasedRoute>} />
         <Route path="teachers" element={<RoleBasedRoute allowedRoles={['admin']}><Teachers /></RoleBasedRoute>} />
         <Route path="parent-app" element={<RoleBasedRoute allowedRoles={['admin']}><ParentApp /></RoleBasedRoute>} />

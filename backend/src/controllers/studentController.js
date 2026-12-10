@@ -11,6 +11,7 @@ const STUDENT_FIELDS = [
   'firstName', 'lastName', 'dateOfBirth', 'gender', 'admissionNumber', 'admissionDate',
   'class', 'section', 'rollNumber', 'bloodGroup', 'medicalInfo', 'photoUrl', 'parent',
   'emergencyContact', 'address', 'academicYear', 'status',
+  'fatherName', 'motherTongue', 'house', 'saralId',
 ];
 
 const CLASS_ORDER = ['Jr. KG', 'Sr. KG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
