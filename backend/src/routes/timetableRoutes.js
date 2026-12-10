@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.use(protect);
 
-router.get('/', authorize('admin', 'teacher'), getTimetable);
+router.get('/', authorize('admin', 'teacher', 'parent'), getTimetable);
 router.get('/mine', authorize('teacher'), getMyTimetable);
 router.put('/', authorize('admin'), saveTimetableDay);
 

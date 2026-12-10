@@ -2,18 +2,9 @@ import asyncHandler from 'express-async-handler';
 import { logAudit, snapshot, diffSnapshots } from '../utils/audit.js';
 import { parsePagination, pick } from '../utils/queryHelpers.js';
 import Homework from '../models/Homework.js';
-import Student from '../models/Student.js';
-import { classScopeFilter, teacherCanWriteClass } from '../middleware/teacherScope.js';
+import { readerClassFilter, teacherCanWriteClass } from '../middleware/teacherScope.js';
 
 const HOMEWORK_FIELDS = ['class', 'section', 'subject', 'title', 'description', 'dueDate'];
-
-// Admin: everything. Teacher: their classes. Parent: their children's classes (read-only).
-const scopeFor = async (user) => {
-  if (user.role !== 'parent') return classScopeFilter(user);
-  const kids = await Student.find({ parent: user._id, status: 'active' }).select('class section');
-  if (!kids.length) return { _id: { $in: [] } };
-  return { $or: kids.flatMap((k) => [{ class: k.class, section: k.section || '' }, { class: k.class, section: '' }]) };
-};
 
 const denyClass = (res) => {
   res.status(403);
@@ -33,7 +24,7 @@ export const getHomework = asyncHandler(async (req, res) => {
   if (subject) filters.subject = subject;
   if (upcoming === 'true') filters.dueDate = { $gte: new Date(new Date().setUTCHours(0, 0, 0, 0)) };
 
-  const query = { $and: [await scopeFor(req.user), filters] };
+  const query = { $and: [await readerClassFilter(req.user), filters] };
   const total = await Homework.countDocuments(query);
   const data = await Homework.find(query)
     .populate('createdBy', 'firstName lastName')

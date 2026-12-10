@@ -11,11 +11,11 @@ const MainLayout = () => {
       <Navbar />
       <Sidebar />
       <main
-        className={`pt-16 transition-all duration-300 ${
-          sidebarOpen ? 'ml-64' : 'ml-0 md:ml-20'
+        className={`pt-16 print:pt-0 print:!ml-0 transition-all duration-300 ${
+          sidebarOpen ? 'ml-0 md:ml-64' : 'ml-0 md:ml-20'
         }`}
       >
-        <div className="p-6">
+        <div className="p-4 md:p-6 print:p-0">
           <Outlet />
         </div>
       </main>

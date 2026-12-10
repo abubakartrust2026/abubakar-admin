@@ -1,7 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
-  sidebarOpen: true,
+  // Start closed on phones, where the menu would cover the page
+  sidebarOpen: typeof window === 'undefined' || window.innerWidth >= 768,
   theme: 'light',
   loading: false,
   notifications: [],

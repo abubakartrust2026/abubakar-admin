@@ -78,6 +78,11 @@ const studentSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    // Printed on the report card
+    fatherName: { type: String, trim: true },
+    motherTongue: { type: String, trim: true },
+    house: { type: String, trim: true },
+    saralId: { type: String, trim: true },
     status: {
       type: String,
       enum: Object.values(STUDENT_STATUS),
